@@ -7,18 +7,16 @@ import { CookieService } from 'ngx-cookie-service';
 import { environment } from 'src/environments/environment';
 import { Observable } from 'rxjs';
 
-const httpOptions = {
+const HTTP_OPTIONS = {
   headers: new HttpHeaders({ 'Content-Type': 'application/json' })
 };
 
-const session_cookie_name = 'proyecto-tecnologias-token';
-const user_email_cookie_name = 'proyecto-tecnologias-email';
-const user_id_cookie_name = 'proyecto-tecnologias-user_id';
-const user_complete_name_cookie_name = 'proyecto-tecnologias-user_complete_name';
-const group_name_cookie_name = 'proyecto-tecnologias-group_name';
-const codigo_cookie_name = 'proyecto-tecnologias-codigo';
-
-
+const SESSION_COOKIE_NAME = 'proyecto-tecnologias-token';
+const USER_EMAIL_COOKIE_NAME = 'proyecto-tecnologias-email';
+const USER_ID_COOKIE_NAME = 'proyecto-tecnologias-user_id';
+const CLIENTE_ID_COOKIE_NAME = 'proyecto_adminbd_api_clientes-id';
+const USER_COMPLETE_NAME_COOKIE_NAME = 'proyecto-tecnologias-user_complete_name';
+const GROUP_NAME_COOKIE_NAME = 'proyecto-tecnologias-group_name';
 
 @Injectable({
   providedIn: 'root'
@@ -33,104 +31,97 @@ export class FacadeService {
     private errorService: ErrorsService,
   ) { }
 
-  //Funcion para validar login
-  public validarLogin(username: String, password: String){
-    var data = {
-      "username": username,
-      "password": password
-    }
-    console.log("Validando login... ", data);
-    let error: any = [];
+  public validarLogin(username: string, password: string): Record<string, string> {
+    const data = { username, password };
+    const error: Record<string, string> = {};
 
-    if(!this.validatorService.required(data["username"])){
-      error["username"] = this.errorService.required;
-    }else if(!this.validatorService.max(data["username"], 40)){
-      error["username"] = this.errorService.max(40);
-    }else if (!this.validatorService.email(data['username'])) {
+    if (!this.validatorService.required(data.username)) {
+      error['username'] = this.errorService.required;
+    } else if (!this.validatorService.max(data.username, 40)) {
+      error['username'] = this.errorService.max(40);
+    } else if (!this.validatorService.email(data.username)) {
       error['username'] = this.errorService.email;
     }
 
-    if(!this.validatorService.required(data["password"])){
-      error["password"] = this.errorService.required;
+    if (!this.validatorService.required(data.password)) {
+      error['password'] = this.errorService.required;
     }
 
     return error;
   }
 
-  // Funciones básicas
-  //Iniciar sesión
-  public login(username:String, password:String): Observable<any> {
-    var data={
-      username: username,
-      password: password
-    }
-    return this.http.post<any>(`${environment.url_api}/token/`,data, httpOptions);
+  public login(username: string, password: string): Observable<any> {
+    const data = { username, password };
+    return this.http.post<any>(`${environment.url_api}/token/`, data, HTTP_OPTIONS);
   }
 
-  //Cerrar sesión
   public logout(): Observable<any> {
-    var headers: any;
-    var token = this.getSessionToken();
-    headers = new HttpHeaders({ 'Content-Type': 'application/json' , 'Authorization': 'Bearer '+token});
-    return this.http.get<any>(`${environment.url_api}/logout/`, {headers: headers});
+    const token = this.getSessionToken();
+    const headers = new HttpHeaders({
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${token}`
+    });
+    return this.http.get<any>(`${environment.url_api}/logout/`, { headers });
   }
 
-
-  //Funciones para utilizar las cookies en web
-  retrieveSignedUser(){
-    var headers: any;
-    var token = this.getSessionToken();
-    headers = new HttpHeaders({'Authorization': 'Bearer '+token});
-    return this.http.get<any>(`${environment.url_api}/me/`,{headers:headers});
+  retrieveSignedUser(): Observable<any> {
+    const token = this.getSessionToken();
+    const headers = new HttpHeaders({ 'Authorization': `Bearer ${token}` });
+    return this.http.get<any>(`${environment.url_api}/me/`, { headers });
   }
 
-  getCookieValue(key:string){
+  getCookieValue(key: string): string {
     return this.cookieService.get(key);
   }
 
-  saveCookieValue(key:string, value:string){
-    var secure = environment.url_api.indexOf("https")!=-1;
-    this.cookieService.set(key, value, undefined, undefined, undefined, secure, secure?"None":"Lax");
+  saveCookieValue(key: string, value: string): void {
+    const secure = environment.url_api.indexOf('https') !== -1;
+    this.cookieService.set(key, value, undefined, undefined, undefined, secure, secure ? 'None' : 'Lax');
   }
 
-  getSessionToken(){
-    return this.cookieService.get(session_cookie_name);
+  getSessionToken(): string {
+    return this.cookieService.get(SESSION_COOKIE_NAME);
   }
 
+  saveUserData(userData: any): void {
+    const secure = environment.url_api.indexOf('https') !== -1;
+    const cookieOpts: [string, string] = [undefined as any, undefined as any];
 
-  saveUserData(user_data:any){
-    var secure = environment.url_api.indexOf("https")!=-1;
-    if(user_data.rol == "bibliotecario"){
-      this.cookieService.set(user_id_cookie_name, user_data.id, undefined, undefined, undefined, secure, secure?"None":"Lax");
-      this.cookieService.set(user_email_cookie_name, user_data.email, undefined, undefined, undefined, secure, secure?"None":"Lax");
-      this.cookieService.set(user_complete_name_cookie_name, user_data.first_name + " " + user_data.last_name, undefined, undefined, undefined, secure, secure?"None":"Lax");
-    }else{
-      this.cookieService.set(user_id_cookie_name, user_data.user.id, undefined, undefined, undefined, secure, secure?"None":"Lax");
-      this.cookieService.set(user_email_cookie_name, user_data.user.email, undefined, undefined, undefined, secure, secure?"None":"Lax");
-      this.cookieService.set(user_complete_name_cookie_name, user_data.user.first_name + " " + user_data.user.last_name, undefined, undefined, undefined, secure, secure?"None":"Lax");
+    if (userData.rol === 'bibliotecario') {
+      this.cookieService.set(USER_ID_COOKIE_NAME, userData.id, ...cookieOpts, undefined, secure, secure ? 'None' : 'Lax');
+      this.cookieService.set(USER_EMAIL_COOKIE_NAME, userData.email, ...cookieOpts, undefined, secure, secure ? 'None' : 'Lax');
+      this.cookieService.set(USER_COMPLETE_NAME_COOKIE_NAME, `${userData.first_name} ${userData.last_name}`, ...cookieOpts, undefined, secure, secure ? 'None' : 'Lax');
+    } else {
+      this.cookieService.set(USER_ID_COOKIE_NAME, userData.user.id, ...cookieOpts, undefined, secure, secure ? 'None' : 'Lax');
+      this.cookieService.set(USER_EMAIL_COOKIE_NAME, userData.user.email, ...cookieOpts, undefined, secure, secure ? 'None' : 'Lax');
+      this.cookieService.set(CLIENTE_ID_COOKIE_NAME, userData.id, ...cookieOpts, undefined, secure, secure ? 'None' : 'Lax');
+      this.cookieService.set(USER_COMPLETE_NAME_COOKIE_NAME, `${userData.user.first_name} ${userData.user.last_name}`, ...cookieOpts, undefined, secure, secure ? 'None' : 'Lax');
     }
-    this.cookieService.set(session_cookie_name, user_data.token, undefined, undefined, undefined, secure, secure?"None":"Lax");
-    this.cookieService.set(group_name_cookie_name, user_data.rol, undefined, undefined, undefined, secure, secure?"None":"Lax");
+    this.cookieService.set(SESSION_COOKIE_NAME, userData.token, ...cookieOpts, undefined, secure, secure ? 'None' : 'Lax');
+    this.cookieService.set(GROUP_NAME_COOKIE_NAME, userData.rol, ...cookieOpts, undefined, secure, secure ? 'None' : 'Lax');
   }
 
-  destroyUser(){
+  destroyUser(): void {
     this.cookieService.deleteAll();
   }
 
-  getUserEmail(){
-    return this.cookieService.get(user_email_cookie_name);
+  getUserEmail(): string {
+    return this.cookieService.get(USER_EMAIL_COOKIE_NAME);
   }
 
-  getUserCompleteName(){
-    return this.cookieService.get(user_complete_name_cookie_name);
+  getUserCompleteName(): string {
+    return this.cookieService.get(USER_COMPLETE_NAME_COOKIE_NAME);
   }
 
-  getUserId(){
-    return this.cookieService.get(user_id_cookie_name);
+  getUserId(): string {
+    return this.cookieService.get(USER_ID_COOKIE_NAME);
   }
 
-  getUserGroup(){
-    return this.cookieService.get(group_name_cookie_name);
+  getClienteId(): string {
+    return this.cookieService.get(CLIENTE_ID_COOKIE_NAME);
   }
 
+  getUserGroup(): string {
+    return this.cookieService.get(GROUP_NAME_COOKIE_NAME);
+  }
 }

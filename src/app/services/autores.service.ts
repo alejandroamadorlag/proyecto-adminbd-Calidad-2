@@ -6,9 +6,15 @@ import { Observable } from 'rxjs';
 import { environment } from 'src/environments/environment';
 import { FacadeService } from './facade.service';
 
-const httpOptions = {
+const HTTP_OPTIONS = {
   headers: new HttpHeaders({ 'Content-Type': 'application/json' })
 };
+
+export interface AutorData {
+  first_name: string;
+  last_name: string;
+  nacionalidad: string;
+}
 
 @Injectable({
   providedIn: 'root'
@@ -22,54 +28,44 @@ export class AutoresService {
     private facadeService: FacadeService
   ) { }
 
-  public esquemaAutor(){
+  public esquemaAutor(): AutorData {
     return {
-      'id_autor': '',
-      'first_name': '',
-      'last_name': '',
-      'nacionalidad': '',
-    }
+      first_name: '',
+      last_name: '',
+      nacionalidad: '',
+    };
   }
 
-  //Validación para el formulario
-  public validarAutor(data: any, editar: boolean){
-    console.log("Validando autor... ", data);
+  public validarAutor(data: AutorData, _editar: boolean): Record<string, string> {
+    const error: Record<string, string> = {};
 
-    let error: any = [];
-
-    if(!this.validatorService.required(data["id_autor"])){
-      error["id_autor"] = this.errorService.required;
+    if (!this.validatorService.required(data.first_name)) {
+      error['first_name'] = this.errorService.required;
+    }
+    if (!this.validatorService.required(data.last_name)) {
+      error['last_name'] = this.errorService.required;
+    }
+    if (!this.validatorService.required(data.nacionalidad)) {
+      error['nacionalidad'] = this.errorService.required;
     }
 
-    if(!this.validatorService.required(data["first_name"])){
-      error["first_name"] = this.errorService.required;
-    }
-
-    if(!this.validatorService.required(data["last_name"])){
-      error["last_name"] = this.errorService.required;
-    }
-
-
-    if(!this.validatorService.required(data["nacionalidad"])){
-      error["nacionalidad"] = this.errorService.required;
-    }
-
-    //Return arreglo
     return error;
   }
 
-  //Aquí van los servicios HTTP
-  //Servicio para registrar un nuevo usuario
-  public registrarAutor (data: any): Observable <any>{
-    return this.http.post<any>(`${environment.url_api}/autores/`,data, httpOptions);
+  public registrarAutor(data: AutorData): Observable<any> {
+    return this.http.post<any>(`${environment.url_api}/autores/`, data, HTTP_OPTIONS);
   }
 
-  public obtenerListaAutores (): Observable <any>{
-    var token = this.facadeService.getSessionToken();
-    var headers = new HttpHeaders({ 'Content-Type': 'application/json' , 'Authorization': 'Bearer '+token});
-    return this.http.get<any>(`${environment.url_api}/lista-autores/`, {headers:headers});
+  public obtenerListaAutores(): Observable<any> {
+    const token = this.facadeService.getSessionToken();
+    const headers = new HttpHeaders({
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${token}`
+    });
+    return this.http.get<any>(`${environment.url_api}/lista-autores/`, { headers });
   }
 
-
-
+  public eliminarAutor(idAutor: number): Observable<any> {
+    return this.http.put<any>(`${environment.url_api}/delete-autor/?id=${idAutor}`, HTTP_OPTIONS);
+  }
 }

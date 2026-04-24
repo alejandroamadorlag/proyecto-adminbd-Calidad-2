@@ -6,9 +6,13 @@ import { Observable } from 'rxjs';
 import { environment } from 'src/environments/environment';
 import { FacadeService } from './facade.service';
 
-const httpOptions = {
+const HTTP_OPTIONS = {
   headers: new HttpHeaders({ 'Content-Type': 'application/json' })
 };
+
+export interface GeneroData {
+  nombre_genero: string;
+}
 
 @Injectable({
   providedIn: 'root'
@@ -22,43 +26,34 @@ export class GenerosService {
     private facadeService: FacadeService
   ) { }
 
-  public esquemaAutor(){
-    return {
-      'id_genero': '',
-      'nombre_genero': '',
-    }
+  public esquemaGenero(): GeneroData {
+    return { nombre_genero: '' };
   }
 
-  //Validación para el formulario
-  public validarGenero(data: any, editar: boolean){
-    console.log("Validando autor... ", data);
+  public validarGenero(data: GeneroData, _editar: boolean): Record<string, string> {
+    const error: Record<string, string> = {};
 
-    let error: any = [];
-
-    if(!this.validatorService.required(data["id_genero"])){
-      error["id_genero"] = this.errorService.required;
+    if (!this.validatorService.required(data.nombre_genero)) {
+      error['nombre_genero'] = this.errorService.required;
     }
 
-    if(!this.validatorService.required(data["nombre_genero"])){
-      error["nombre_genero"] = this.errorService.required;
-    }
-
-    //Return arreglo
     return error;
   }
 
-  //Aquí van los servicios HTTP
-  //Servicio para registrar un nuevo usuario
-  public registrarGenero (data: any): Observable <any>{
-    return this.http.post<any>(`${environment.url_api}/generos/`,data, httpOptions);
+  public registrarGenero(data: GeneroData): Observable<any> {
+    return this.http.post<any>(`${environment.url_api}/generos/`, data, HTTP_OPTIONS);
   }
 
-  public obtenerListaGeneros (): Observable <any>{
-    var token = this.facadeService.getSessionToken();
-    var headers = new HttpHeaders({ 'Content-Type': 'application/json' , 'Authorization': 'Bearer '+token});
-    return this.http.get<any>(`${environment.url_api}/lista-generos/`, {headers:headers});
+  public obtenerListaGeneros(): Observable<any> {
+    const token = this.facadeService.getSessionToken();
+    const headers = new HttpHeaders({
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${token}`
+    });
+    return this.http.get<any>(`${environment.url_api}/lista-generos/`, { headers });
   }
 
-
-
+  public eliminarGenero(idGenero: number): Observable<any> {
+    return this.http.put<any>(`${environment.url_api}/delete-genero/?id=${idGenero}`, HTTP_OPTIONS);
+  }
 }
